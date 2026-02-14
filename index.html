@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>P5.js Plot Collection</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #0a0a0f;
+            color: #fff;
+            min-height: 100vh;
+        }
+        header {
+            padding: 2rem;
+            border-bottom: 1px solid #1a1a2e;
+        }
+        h1 {
+            font-size: 1.5rem;
+            font-weight: 300;
+            letter-spacing: -0.02em;
+        }
+        .subtitle {
+            color: #666;
+            font-size: 0.875rem;
+            margin-top: 0.5rem;
+        }
+        .container {
+            display: flex;
+            height: calc(100vh - 100px);
+        }
+        .sidebar {
+            width: 280px;
+            border-right: 1px solid #1a1a2e;
+            padding: 1rem;
+            overflow-y: auto;
+        }
+        .plot-list {
+            list-style: none;
+        }
+        .plot-item {
+            padding: 1rem;
+            margin-bottom: 0.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: 1px solid transparent;
+        }
+        .plot-item:hover {
+            background: #1a1a2e;
+        }
+        .plot-item.active {
+            background: #1a1a2e;
+            border-color: #333;
+        }
+        .plot-item h3 {
+            font-size: 0.9375rem;
+            font-weight: 500;
+            margin-bottom: 0.25rem;
+        }
+        .plot-item p {
+            font-size: 0.75rem;
+            color: #666;
+        }
+        .main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .toolbar {
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #1a1a2e;
+            display: flex;
+            gap: 1rem;
+            align-items: center;
+        }
+        button {
+            background: #1a1a2e;
+            color: #fff;
+            border: 1px solid #333;
+            padding: 0.5rem 1rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.2s;
+        }
+        button:hover {
+            background: #252540;
+            border-color: #444;
+        }
+        button.primary {
+            background: #3b82f6;
+            border-color: #3b82f6;
+        }
+        button.primary:hover {
+            background: #2563eb;
+        }
+        #canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+        #canvas-container canvas {
+            max-width: 100%;
+            max-height: 100%;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.5);
+        }
+        .params {
+            padding: 1rem 2rem;
+            border-top: 1px solid #1a1a2e;
+            display: flex;
+            gap: 2rem;
+            flex-wrap: wrap;
+        }
+        .param {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .param label {
+            font-size: 0.75rem;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+        .param input[type="range"] {
+            width: 120px;
+        }
+        .param-value {
+            font-size: 0.875rem;
+            color: #999;
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>P5.js Plot Collection</h1>
+        <div class="subtitle">Generative plots for pen plotters</div>
+    </header>
+    
+    <div class="container">
+        <aside class="sidebar">
+            <ul class="plot-list">
+                <li class="plot-item active" data-plot="lenticular">
+                    <h3>Lenticular Interference</h3>
+                    <p>Overlapping sine wave patterns creating moiré effects</p>
+                </li>
+            </ul>
+        </aside>
+        
+        <main class="main">
+            <div class="toolbar">
+                <button onclick="regenerate()">↻ Regenerate</button>
+                <button onclick="toggleAnimation()" id="anim-btn">⏸ Pause</button>
+                <button class="primary" onclick="exportSVG()">⬇ Export SVG</button>
+                <button onclick="exportPNG()">⬇ Export PNG</button>
+            </div>
+            
+            <div id="canvas-container"></div>
+            
+            <div class="params" id="params-container">
+                <!-- Parameters injected by plot -->
+            </div>
+        </main>
+    </div>
+
+    <script src="plots/lenticular.js"></script>
+    <script>
+        let currentPlot = 'lenticular';
+        let isAnimating = true;
+        
+        function regenerate() {
+            if (window.currentSketch) {
+                window.currentSketch.regenerate();
+            }
+        }
+        
+        function toggleAnimation() {
+            isAnimating = !isAnimating;
+            document.getElementById('anim-btn').textContent = isAnimating ? '⏸ Pause' : '▶ Play';
+            if (window.currentSketch) {
+                window.currentSketch.toggleAnimation(isAnimating);
+            }
+        }
+        
+        function exportSVG() {
+            if (window.currentSketch) {
+                window.currentSketch.exportSVG();
+            }
+        }
+        
+        function exportPNG() {
+            if (window.currentSketch) {
+                window.currentSketch.exportPNG();
+            }
+        }
+        
+        // Parameter control helpers
+        window.createParam = function(label, min, max, value, step, callback) {
+            const container = document.getElementById('params-container');
+            const paramDiv = document.createElement('div');
+            paramDiv.className = 'param';
+            
+            const valueDisplay = document.createElement('span');
+            valueDisplay.className = 'param-value';
+            valueDisplay.textContent = value;
+            
+            paramDiv.innerHTML = `
+                <label>${label}</label>
+                <input type="range" min="${min}" max="${max}" value="${value}" step="${step}">
+            `;
+            paramDiv.appendChild(valueDisplay);
+            
+            const input = paramDiv.querySelector('input');
+            input.addEventListener('input', (e) => {
+                valueDisplay.textContent = e.target.value;
+                callback(parseFloat(e.target.value));
+            });
+            
+            container.appendChild(paramDiv);
+        };
+        
+        window.clearParams = function() {
+            document.getElementById('params-container').innerHTML = '';
+        };
+    </script>
+</body>
+</html>
